@@ -1,0 +1,30 @@
+[project]
+name = "accdb-creator"
+version = "1.0.0"
+description = "Create and edit accounts.db for Google sign-in on Android 2-6"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "slint==1.19.1b1",
+    "adbutils>=2.12.0",
+    "gpsoauth>=3.0.1",
+]
+
+[project.gui-scripts]
+accdb-creator = "accdb_creator.__main__:main"
+
+[dependency-groups]
+dev = [
+    "uv-pack>=0.2.0",
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/accdb_creator"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

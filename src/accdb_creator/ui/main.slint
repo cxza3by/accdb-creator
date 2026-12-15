@@ -1,0 +1,492 @@
+import { Button, HorizontalBox, LineEdit, ScrollView, Spinner, VerticalBox } from "std-widgets.slint";
+
+struct VersionItem {
+    idx: int,
+    label: string,
+}
+
+export component AppWindow inherits Window {
+    title: "accounts.db Creator";
+    width: 800px;
+    height: 740px;
+    default-font-family: "Segoe UI";
+
+    in-out property <int> screen: 0;
+    in-out property <bool> busy: false;
+
+    in-out property <string> mode-label: "";
+    in-out property <string> email: "";
+    in-out property <string> password: "";
+    in-out property <string> android-id: "";
+    in-out property <int> version-index: 3;
+    in property <[VersionItem]> version-items: [
+        { idx: 0, label: "Android 2.x" },
+        { idx: 1, label: "Android 3.x" },
+        { idx: 2, label: "Android 4.0–4.2" },
+        { idx: 3, label: "Android 4.3–4.4" },
+        { idx: 4, label: "Android 5.x" },
+        { idx: 5, label: "Android 6.x" },
+    ];
+
+    in-out property <string> start-message: "";
+    in property <bool> start-error: false;
+    in-out property <string> setup-message: "";
+    in property <bool> setup-error: false;
+    in-out property <string> progress-text: "";
+    in-out property <string> summary: "";
+    in-out property <string> save-path: "";
+    in-out property <string> action-message: "";
+    in property <bool> action-error: false;
+
+    callback create-clean();
+    callback pull-from-phone();
+    callback detect-device();
+    callback random-id();
+    callback go-back();
+    callback start-build();
+    callback save-local();
+    callback push-phone();
+    callback restart();
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #eef2f7;
+
+        // ---------------------------------------------------------------- Start
+        if root.screen == 0 : VerticalBox {
+            padding: 44px;
+            spacing: 16px;
+            alignment: center;
+
+            Text {
+                text: "accounts.db Creator";
+                font-size: 36px;
+                font-weight: 800;
+                horizontal-alignment: center;
+                color: #0f172a;
+            }
+            Text {
+                text: "Вход в аккаунт Google на старых Android (2–6) без проблем с Google Account Manager и старым WebView";
+                font-size: 15px;
+                horizontal-alignment: center;
+                color: #475569;
+                wrap: word-wrap;
+            }
+
+            Rectangle {
+                background: white;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: #dbe2ec;
+                height: 250px;
+
+                VerticalBox {
+                    padding: 26px;
+                    spacing: 16px;
+
+                    Text {
+                        text: "Выберите способ создания файла";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: #334155;
+                    }
+
+                    Button {
+                        text: "Создать чистый accounts.db";
+                        height: 58px;
+                        enabled: !root.busy;
+                        clicked => { root.create-clean(); }
+                    }
+                    Button {
+                        text: "Достать accounts.db из вашего телефона (ROOT)";
+                        height: 58px;
+                        enabled: !root.busy;
+                        clicked => { root.pull-from-phone(); }
+                    }
+
+                    if root.busy : HorizontalBox {
+                        alignment: center;
+                        spacing: 10px;
+                        Spinner { width: 22px; height: 22px; }
+                        Text {
+                            text: "Подключение к телефону и чтение accounts.db...";
+                            color: #475569;
+                            font-size: 13px;
+                        }
+                    }
+
+                    if root.start-message != "" : Text {
+                        text: root.start-message;
+                        color: root.start-error ? #b91c1c : #475569;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+
+            Text {
+                text: "Для чтения и замены /data/system/accounts.db нужен root-доступ на телефоне.";
+                font-size: 12px;
+                color: #64748b;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        // ---------------------------------------------------------------- Setup
+        if root.screen == 1 : ScrollView {
+            width: 100%;
+            height: 100%;
+
+            VerticalBox {
+                padding: 28px;
+                spacing: 14px;
+
+                HorizontalBox {
+                    spacing: 12px;
+                    Text {
+                        text: "Настройка";
+                        font-size: 28px;
+                        font-weight: 800;
+                        color: #0f172a;
+                    }
+                    Rectangle {
+                        width: 320px;
+                        height: 30px;
+                        border-radius: 15px;
+                        background: #dbeafe;
+                        Text {
+                            text: root.mode-label;
+                            font-size: 12px;
+                            color: #1d4ed8;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            wrap: no-wrap;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    background: white;
+                    border-radius: 16px;
+                    border-width: 1px;
+                    border-color: #dbe2ec;
+
+                    VerticalBox {
+                        padding: 22px;
+                        spacing: 12px;
+
+                        Text {
+                            text: "Версия Android";
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+                        Text {
+                            text: "От версии Android зависит версия схемы accounts.db. При подключённом телефоне версия определится автоматически.";
+                            font-size: 12px;
+                            color: #64748b;
+                            wrap: word-wrap;
+                        }
+
+                        HorizontalBox {
+                            spacing: 6px;
+                            for item in root.version-items : Rectangle {
+                                width: 101px;
+                                height: 48px;
+                                border-radius: 9px;
+                                background: root.version-index == item.idx ? #2563eb : #f1f5f9;
+                                border-width: 1px;
+                                border-color: root.version-index == item.idx ? #2563eb : #d5dde8;
+                                Text {
+                                    text: item.label;
+                                    font-size: 11px;
+                                    font-weight: root.version-index == item.idx ? 700 : 400;
+                                    color: root.version-index == item.idx ? white : #334155;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    wrap: word-wrap;
+                                }
+                                TouchArea {
+                                    clicked => {
+                                        if (!root.busy) {
+                                            root.version-index = item.idx;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #edf1f6; }
+
+                        Text {
+                            text: "Android ID";
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+                        Text {
+                            text: "16 шестнадцатеричных символов. Нужен для входа в Google и привязки токена к устройству.";
+                            font-size: 12px;
+                            color: #64748b;
+                            wrap: word-wrap;
+                        }
+                        LineEdit {
+                            text: root.android-id;
+                            placeholder-text: "например, 9774d56d682e549c";
+                            enabled: !root.busy;
+                            edited(text) => { root.android-id = text; }
+                        }
+                        HorizontalBox {
+                            spacing: 10px;
+                            Button {
+                                text: "Определить через ADB";
+                                height: 40px;
+                                enabled: !root.busy;
+                                clicked => { root.detect-device(); }
+                            }
+                            Button {
+                                text: "Случайный ID";
+                                height: 40px;
+                                enabled: !root.busy;
+                                clicked => { root.random-id(); }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #edf1f6; }
+
+                        Text {
+                            text: "Аккаунт Google";
+                            font-size: 14px;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+                        LineEdit {
+                            text: root.email;
+                            placeholder-text: "Email (you@gmail.com)";
+                            enabled: !root.busy;
+                            edited(text) => { root.email = text; }
+                        }
+                        LineEdit {
+                            text: root.password;
+                            placeholder-text: "Пароль Google или пароль приложения";
+                            enabled: !root.busy;
+                            input-type: InputType.password;
+                            edited(text) => { root.password = text; }
+                        }
+                        Text {
+                            text: "Пароль используется только для получения токена на этом компьютере и не сохраняется в accounts.db.";
+                            font-size: 11px;
+                            color: #64748b;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                if root.busy : HorizontalBox {
+                    alignment: center;
+                    spacing: 10px;
+                    Spinner { width: 22px; height: 22px; }
+                    Text {
+                        text: "Обращение к телефону через ADB...";
+                        font-size: 13px;
+                        color: #475569;
+                    }
+                }
+
+                if root.setup-message != "" : Text {
+                    text: root.setup-message;
+                    font-size: 13px;
+                    color: root.setup-error ? #b91c1c : #166534;
+                    wrap: word-wrap;
+                }
+
+                HorizontalBox {
+                    spacing: 10px;
+                    alignment: end;
+                    Button {
+                        text: "Назад";
+                        width: 130px;
+                        height: 46px;
+                        enabled: !root.busy;
+                        clicked => { root.go-back(); }
+                    }
+                    Button {
+                        text: "Войти и создать accounts.db";
+                        width: 290px;
+                        height: 46px;
+                        enabled: !root.busy;
+                        clicked => { root.start-build(); }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------- Progress
+        if root.screen == 2 : VerticalBox {
+            padding: 60px;
+            spacing: 22px;
+            alignment: center;
+
+            Text {
+                text: "Подготовка accounts.db";
+                font-size: 28px;
+                font-weight: 800;
+                color: #0f172a;
+                horizontal-alignment: center;
+            }
+            Spinner {
+                width: 46px;
+                height: 46px;
+            }
+            Text {
+                text: root.progress-text;
+                font-size: 14px;
+                color: #475569;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "Это может занять несколько секунд.";
+                font-size: 12px;
+                color: #94a3b8;
+                horizontal-alignment: center;
+            }
+        }
+
+        // ----------------------------------------------------------------- Done
+        if root.screen == 3 : ScrollView {
+            width: 100%;
+            height: 100%;
+
+            VerticalBox {
+                padding: 28px;
+                spacing: 14px;
+
+                Text {
+                    text: "Готово";
+                    font-size: 28px;
+                    font-weight: 800;
+                    color: #0f172a;
+                }
+                Text {
+                    text: "accounts.db успешно сформирован. Теперь его можно сохранить на компьютер или сразу заменить файл на телефоне.";
+                    font-size: 14px;
+                    color: #475569;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    background: white;
+                    border-radius: 16px;
+                    border-width: 1px;
+                    border-color: #dbe2ec;
+                    VerticalBox {
+                        padding: 20px;
+                        spacing: 8px;
+                        Text {
+                            text: root.summary;
+                            font-size: 13px;
+                            color: #1e293b;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    background: white;
+                    border-radius: 16px;
+                    border-width: 1px;
+                    border-color: #dbe2ec;
+                    VerticalBox {
+                        padding: 20px;
+                        spacing: 10px;
+                        Text {
+                            text: "Сохранить локально";
+                            font-size: 16px;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+                        Text {
+                            text: "Путь, по которому будет сохранён файл:";
+                            font-size: 12px;
+                            color: #64748b;
+                        }
+                        LineEdit {
+                            text: root.save-path;
+                            enabled: !root.busy;
+                            edited(text) => { root.save-path = text; }
+                        }
+                        Button {
+                            text: "Сохранить локально";
+                            height: 46px;
+                            enabled: !root.busy;
+                            clicked => { root.save-local(); }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    background: white;
+                    border-radius: 16px;
+                    border-width: 1px;
+                    border-color: #dbe2ec;
+                    VerticalBox {
+                        padding: 20px;
+                        spacing: 10px;
+                        Text {
+                            text: "Заменить accounts.db в телефоне";
+                            font-size: 16px;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+                        Text {
+                            text: "Файл будет записан в системный раздел через root, после чего телефон автоматически перезагрузится, чтобы Android загрузил новую базу. Старый файл сохранится в /data/local/tmp.";
+                            font-size: 12px;
+                            color: #64748b;
+                            wrap: word-wrap;
+                        }
+                        Button {
+                            text: "Заменить accounts.db в телефоне";
+                            height: 46px;
+                            enabled: !root.busy;
+                            clicked => { root.push-phone(); }
+                        }
+                    }
+                }
+
+                if root.busy : HorizontalBox {
+                    alignment: center;
+                    spacing: 10px;
+                    Spinner { width: 22px; height: 22px; }
+                    Text {
+                        text: "Выполнение операции...";
+                        font-size: 13px;
+                        color: #475569;
+                    }
+                }
+
+                if root.action-message != "" : Text {
+                    text: root.action-message;
+                    font-size: 13px;
+                    color: root.action-error ? #b91c1c : #166534;
+                    wrap: word-wrap;
+                }
+
+                HorizontalBox {
+                    alignment: end;
+                    Button {
+                        text: "Начать заново";
+                        width: 180px;
+                        height: 44px;
+                        enabled: !root.busy;
+                        clicked => { root.restart(); }
+                    }
+                }
+            }
+        }
+    }
+}

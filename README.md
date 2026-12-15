@@ -1,2 +1,83 @@
-# accdb-creator
-Simple Program for Windows to create accounts.db-file for Android 2-5 without troubles with Google Account Manager and old WebView.
+# accounts.db Creator
+
+Утилита для Windows с графическим интерфейсом (Slint), которая создаёт или редактирует
+`accounts.db` — базу данных аккаунтов Android — чтобы обойти проблемы со входом в Google
+на старых устройствах (Android 2.x–6.x) без Google Account Manager и старого WebView.
+
+## Возможности
+
+- Создание чистого `accounts.db` под выбранную версию Android (2.x, 3.x, 4.0–4.2, 4.3–4.4, 5.x, 6.x).
+- Извлечение существующего `accounts.db` из телефона через ADB (нужен root) и добавление/обновление
+  Google-аккаунта с сохранением остальных данных; схема автоматически приводится к нужной версии.
+- Получение Google master token через `gpsoauth` (`perform_master_login`) по логину и паролю;
+  в базу записываются мастер-токен, `SID`, `LSID` и метаданные `authTokenType=3`.
+- Определение версии Android и Android ID по ADB (или ввод вручную / генерация случайного ID).
+- Сохранение результата локально по указанному пути.
+- Замена `accounts.db` на телефоне (root): резервная копия старой базы в `/data/local/tmp`,
+  установка владельца `system:system`, прав `660`, SELinux-контекста и перезагрузка устройства.
+
+## Использование
+
+1. Запустите `start.bat` из папки `pack` (или `accdb-creator` из установленного окружения).
+2. На стартовом экране выберите:
+   - **«Создать чистый accounts.db»** — новая база (версия Android и Android ID определяются
+     автоматически, если телефон подключён по ADB с включённой отладкой; иначе укажите вручную);
+   - **«Достать accounts.db из вашего телефона (ROOT)»** — извлечь текущую базу с устройства.
+3. Введите Gmail и пароль (или пароль приложения), при необходимости поправьте Android ID и версию.
+4. Нажмите кнопку создания/обновления базы и дождитесь завершения входа в Google.
+5. На финальном экране:
+   - **«Сохранить локально»** — сохранить файл `accounts.db` по указанному пути;
+   - **«Заменить accounts.db в телефоне»** — записать базу на подключённое устройство (root).
+     Телефон перезагрузится; после загрузки войдите в аккаунт Google.
+
+## Требования
+
+- Windows 10/11 x64.
+- Для работы с телефоном: ADB-драйверы, включённая отладка по USB и root-доступ (`su`) на устройстве.
+- Для сборки: Python 3.12+, [uv](https://docs.astral.sh/uv/).
+
+## Поддерживаемые версии Android и схемы БД
+
+| Версия Android | `PRAGMA user_version` `accounts.db` |
+| --- | --- |
+| Android 2.0–4.2.2 | 4 |
+| Android 4.3–4.4.4 | 5 |
+| Android 5.0–5.1.1 | 6 |
+| Android 6.0–6.0.1 | 8 |
+
+Схемы соответствуют каноническим DDL из AOSP `AccountManagerService`.
+
+## Сборка портативной версии
+
+```powershell
+uv sync
+powershell -ExecutionPolicy Bypass -File scripts\build-portable.ps1
+```
+
+Скрипт запускает `uv-pack` (создаёт `pack/` с колёсами, локальным wheel проекта и переносимым
+Python), добавляет `pack/start.bat` и распаковывает окружение офлайн через `pack/unpack.ps1`.
+Готовую папку `pack` можно скопировать на другой компьютер и запустить `start.bat`:
+при необходимости он сам выполнит офлайн-установку (`unpack.ps1`) без доступа в интернет.
+
+## Разработка
+
+```powershell
+uv sync
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m accdb_creator
+```
+
+Структура:
+
+- `src/accdb_creator/schemas.py` — схемы БД и соответствие версиям Android;
+- `src/accdb_creator/db.py` — создание, миграция/пересборка и заполнение `accounts.db`;
+- `src/accdb_creator/auth.py` — вход через `gpsoauth`;
+- `src/accdb_creator/adb.py` — работа с ADB и root-командами;
+- `src/accdb_creator/app.py` — логика приложения и связь со Slint;
+- `src/accdb_creator/ui/main.slint` — интерфейс.
+
+## Примечания
+
+- Для операций с `/data/system/.../accounts.db` обязателен root.
+- Резервная копия старой базы сохраняется на устройстве в `/data/local/tmp/accounts.db.backup-*`.
+- Вход в Google требует действующего пароля (при двухфакторной аутентификации используйте пароль приложения).
