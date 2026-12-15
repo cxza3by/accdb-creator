@@ -23,9 +23,7 @@ _ANDROID_ID_RE = re.compile(r"^[0-9a-f]{16}$")
 
 
 class App(
-    slint.load_file(
-        Path(__file__).parent / "ui" / "main.slint", style="fluent-light"
-    ).AppWindow
+    slint.load_file(Path(__file__).parent / "ui" / "main.slint").AppWindow
 ):
     def __init__(self) -> None:
         super().__init__()

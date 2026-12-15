@@ -50,6 +50,9 @@ start "" "%HERE%.venv\Scripts\accdb-creator.exe"
   if (-not $SkipUnpack) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root "pack\unpack.ps1")
     if ($LASTEXITCODE -ne 0) { throw "unpack.ps1 failed" }
+    $packPython = Join-Path $Root "pack\.venv\Scripts\python.exe"
+    & $packPython -c "import accdb_creator, slint, adbutils, gpsoauth"
+    if ($LASTEXITCODE -ne 0) { throw "Portable environment verification failed" }
   }
   Write-Host ""
   Write-Host "Portable build ready: $Root\pack"

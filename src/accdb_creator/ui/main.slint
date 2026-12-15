@@ -1,4 +1,4 @@
-import { Button, HorizontalBox, LineEdit, ScrollView, Spinner, VerticalBox } from "std-widgets.slint";
+import { Button, HorizontalBox, LineEdit, Palette, ScrollView, Spinner, VerticalBox } from "std-widgets.slint";
 
 struct VersionItem {
     idx: int,
@@ -6,10 +6,28 @@ struct VersionItem {
 }
 
 export component AppWindow inherits Window {
-    title: "accounts.db Creator";
-    width: 800px;
-    height: 740px;
+    title: "accdbCreator";
+    width: 500px;
+    height: 700px;
     default-font-family: "Segoe UI";
+    default-font-size: 13px;
+
+    property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+    property <brush> window-bg: Palette.background;
+    property <brush> card-bg: root.is-dark ? Palette.alternate-background : #ffffff;
+    property <brush> text-primary: Palette.foreground;
+    property <brush> text-secondary: Palette.foreground.transparentize(0.34);
+    property <brush> text-muted: Palette.foreground.transparentize(0.52);
+    property <color> card-border: root.is-dark ? #3a3a3a : #dbe2ec;
+    property <color> divider-color: root.is-dark ? #363636 : #edf1f6;
+    property <color> error-color: root.is-dark ? #f87171 : #b91c1c;
+    property <color> success-color: root.is-dark ? #4ade80 : #166534;
+    property <color> chip-bg: root.is-dark ? #333333 : #f1f5f9;
+    property <color> chip-border: root.is-dark ? #4d4d4d : #d5dde8;
+    property <color> selected-bg: root.is-dark ? #60a5fa : #2563eb;
+    property <color> selected-fg: root.is-dark ? #0b1220 : #ffffff;
+    property <color> mode-bg: root.is-dark ? #24344d : #dbeafe;
+    property <color> mode-fg: root.is-dark ? #93c5fd : #1d4ed8;
 
     in-out property <int> screen: 0;
     in-out property <bool> busy: false;
@@ -19,10 +37,12 @@ export component AppWindow inherits Window {
     in-out property <string> password: "";
     in-out property <string> android-id: "";
     in-out property <int> version-index: 3;
-    in property <[VersionItem]> version-items: [
+    in property <[VersionItem]> version-row1: [
         { idx: 0, label: "Android 2.x" },
         { idx: 1, label: "Android 3.x" },
         { idx: 2, label: "Android 4.0–4.2" },
+    ];
+    in property <[VersionItem]> version-row2: [
         { idx: 3, label: "Android 4.3–4.4" },
         { idx: 4, label: "Android 5.x" },
         { idx: 5, label: "Android 6.x" },
@@ -51,87 +71,71 @@ export component AppWindow inherits Window {
     Rectangle {
         width: 100%;
         height: 100%;
-        background: #eef2f7;
+        background: root.window-bg;
 
         // ---------------------------------------------------------------- Start
         if root.screen == 0 : VerticalBox {
-            padding: 44px;
-            spacing: 16px;
+            padding: 28px;
+            spacing: 12px;
             alignment: center;
 
             Text {
-                text: "accounts.db Creator";
-                font-size: 36px;
+                text: "accdbCreator";
+                font-size: 26px;
                 font-weight: 800;
                 horizontal-alignment: center;
-                color: #0f172a;
-            }
-            Text {
-                text: "Вход в аккаунт Google на старых Android (2–6) без проблем с Google Account Manager и старым WebView";
-                font-size: 15px;
-                horizontal-alignment: center;
-                color: #475569;
-                wrap: word-wrap;
+                color: root.text-primary;
             }
 
             Rectangle {
-                background: white;
-                border-radius: 16px;
+                background: root.card-bg;
+                border-radius: 12px;
                 border-width: 1px;
-                border-color: #dbe2ec;
-                height: 250px;
+                border-color: root.card-border;
 
                 VerticalBox {
-                    padding: 26px;
-                    spacing: 16px;
+                    padding: 18px;
+                    spacing: 10px;
 
                     Text {
                         text: "Выберите способ создания файла";
-                        font-size: 14px;
+                        font-size: 13px;
                         font-weight: 600;
-                        color: #334155;
+                        color: root.text-secondary;
                     }
 
                     Button {
                         text: "Создать чистый accounts.db";
-                        height: 58px;
+                        height: 46px;
                         enabled: !root.busy;
                         clicked => { root.create-clean(); }
                     }
                     Button {
                         text: "Достать accounts.db из вашего телефона (ROOT)";
-                        height: 58px;
+                        height: 46px;
                         enabled: !root.busy;
                         clicked => { root.pull-from-phone(); }
                     }
 
                     if root.busy : HorizontalBox {
                         alignment: center;
-                        spacing: 10px;
-                        Spinner { width: 22px; height: 22px; }
+                        spacing: 8px;
+                        Spinner { width: 18px; height: 18px; }
                         Text {
                             text: "Подключение к телефону и чтение accounts.db...";
-                            color: #475569;
-                            font-size: 13px;
+                            color: root.text-secondary;
+                            font-size: 11px;
                         }
                     }
 
                     if root.start-message != "" : Text {
                         text: root.start-message;
-                        color: root.start-error ? #b91c1c : #475569;
-                        font-size: 13px;
+                        color: root.start-error ? root.error-color : root.text-secondary;
+                        font-size: 11px;
                         wrap: word-wrap;
                         horizontal-alignment: center;
                     }
                 }
-            }
-
-            Text {
-                text: "Для чтения и замены /data/system/accounts.db нужен root-доступ на телефоне.";
-                font-size: 12px;
-                color: #64748b;
-                horizontal-alignment: center;
-                wrap: word-wrap;
             }
         }
 
@@ -141,26 +145,26 @@ export component AppWindow inherits Window {
             height: 100%;
 
             VerticalBox {
-                padding: 28px;
-                spacing: 14px;
+                padding: 16px;
+                spacing: 10px;
 
                 HorizontalBox {
-                    spacing: 12px;
+                    spacing: 10px;
                     Text {
                         text: "Настройка";
-                        font-size: 28px;
+                        font-size: 22px;
                         font-weight: 800;
-                        color: #0f172a;
+                        color: root.text-primary;
                     }
                     Rectangle {
-                        width: 320px;
-                        height: 30px;
-                        border-radius: 15px;
-                        background: #dbeafe;
+                        width: 170px;
+                        height: 24px;
+                        border-radius: 12px;
+                        background: root.mode-bg;
                         Text {
                             text: root.mode-label;
-                            font-size: 12px;
-                            color: #1d4ed8;
+                            font-size: 11px;
+                            color: root.mode-fg;
                             horizontal-alignment: center;
                             vertical-alignment: center;
                             wrap: no-wrap;
@@ -170,68 +174,100 @@ export component AppWindow inherits Window {
                 }
 
                 Rectangle {
-                    background: white;
-                    border-radius: 16px;
+                    background: root.card-bg;
+                    border-radius: 12px;
                     border-width: 1px;
-                    border-color: #dbe2ec;
+                    border-color: root.card-border;
 
                     VerticalBox {
-                        padding: 22px;
-                        spacing: 12px;
+                        padding: 16px;
+                        spacing: 8px;
 
                         Text {
                             text: "Версия Android";
-                            font-size: 14px;
+                            font-size: 13px;
                             font-weight: 700;
-                            color: #0f172a;
+                            color: root.text-primary;
                         }
                         Text {
                             text: "От версии Android зависит версия схемы accounts.db. При подключённом телефоне версия определится автоматически.";
-                            font-size: 12px;
-                            color: #64748b;
+                            font-size: 11px;
+                            color: root.text-secondary;
                             wrap: word-wrap;
                         }
 
-                        HorizontalBox {
+                        VerticalBox {
                             spacing: 6px;
-                            for item in root.version-items : Rectangle {
-                                width: 101px;
-                                height: 48px;
-                                border-radius: 9px;
-                                background: root.version-index == item.idx ? #2563eb : #f1f5f9;
-                                border-width: 1px;
-                                border-color: root.version-index == item.idx ? #2563eb : #d5dde8;
-                                Text {
-                                    text: item.label;
-                                    font-size: 11px;
-                                    font-weight: root.version-index == item.idx ? 700 : 400;
-                                    color: root.version-index == item.idx ? white : #334155;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    wrap: word-wrap;
+                            HorizontalBox {
+                                spacing: 6px;
+                                alignment: center;
+                                for item in root.version-row1 : Rectangle {
+                                    width: 132px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: root.version-index == item.idx ? root.selected-bg : root.chip-bg;
+                                    border-width: 1px;
+                                    border-color: root.version-index == item.idx ? root.selected-bg : root.chip-border;
+                                    Text {
+                                        text: item.label;
+                                        font-size: 11px;
+                                        font-weight: root.version-index == item.idx ? 700 : 400;
+                                        color: root.version-index == item.idx ? root.selected-fg : root.text-secondary;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            if (!root.busy) {
+                                                root.version-index = item.idx;
+                                            }
+                                        }
+                                    }
                                 }
-                                TouchArea {
-                                    clicked => {
-                                        if (!root.busy) {
-                                            root.version-index = item.idx;
+                            }
+                            HorizontalBox {
+                                spacing: 6px;
+                                alignment: center;
+                                for item in root.version-row2 : Rectangle {
+                                    width: 132px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: root.version-index == item.idx ? root.selected-bg : root.chip-bg;
+                                    border-width: 1px;
+                                    border-color: root.version-index == item.idx ? root.selected-bg : root.chip-border;
+                                    Text {
+                                        text: item.label;
+                                        font-size: 11px;
+                                        font-weight: root.version-index == item.idx ? 700 : 400;
+                                        color: root.version-index == item.idx ? root.selected-fg : root.text-secondary;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            if (!root.busy) {
+                                                root.version-index = item.idx;
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
 
-                        Rectangle { height: 1px; background: #edf1f6; }
+                        Rectangle { height: 1px; background: root.divider-color; }
 
                         Text {
                             text: "Android ID";
-                            font-size: 14px;
+                            font-size: 13px;
                             font-weight: 700;
-                            color: #0f172a;
+                            color: root.text-primary;
                         }
                         Text {
                             text: "16 шестнадцатеричных символов. Нужен для входа в Google и привязки токена к устройству.";
-                            font-size: 12px;
-                            color: #64748b;
+                            font-size: 11px;
+                            color: root.text-secondary;
                             wrap: word-wrap;
                         }
                         LineEdit {
@@ -241,28 +277,28 @@ export component AppWindow inherits Window {
                             edited(text) => { root.android-id = text; }
                         }
                         HorizontalBox {
-                            spacing: 10px;
+                            spacing: 8px;
                             Button {
                                 text: "Определить через ADB";
-                                height: 40px;
+                                height: 34px;
                                 enabled: !root.busy;
                                 clicked => { root.detect-device(); }
                             }
                             Button {
                                 text: "Случайный ID";
-                                height: 40px;
+                                height: 34px;
                                 enabled: !root.busy;
                                 clicked => { root.random-id(); }
                             }
                         }
 
-                        Rectangle { height: 1px; background: #edf1f6; }
+                        Rectangle { height: 1px; background: root.divider-color; }
 
                         Text {
                             text: "Аккаунт Google";
-                            font-size: 14px;
+                            font-size: 13px;
                             font-weight: 700;
-                            color: #0f172a;
+                            color: root.text-primary;
                         }
                         LineEdit {
                             text: root.email;
@@ -279,8 +315,8 @@ export component AppWindow inherits Window {
                         }
                         Text {
                             text: "Пароль используется только для получения токена на этом компьютере и не сохраняется в accounts.db.";
-                            font-size: 11px;
-                            color: #64748b;
+                            font-size: 10px;
+                            color: root.text-muted;
                             wrap: word-wrap;
                         }
                     }
@@ -288,36 +324,36 @@ export component AppWindow inherits Window {
 
                 if root.busy : HorizontalBox {
                     alignment: center;
-                    spacing: 10px;
-                    Spinner { width: 22px; height: 22px; }
+                    spacing: 8px;
+                    Spinner { width: 18px; height: 18px; }
                     Text {
                         text: "Обращение к телефону через ADB...";
-                        font-size: 13px;
-                        color: #475569;
+                        font-size: 11px;
+                        color: root.text-secondary;
                     }
                 }
 
                 if root.setup-message != "" : Text {
                     text: root.setup-message;
-                    font-size: 13px;
-                    color: root.setup-error ? #b91c1c : #166534;
+                    font-size: 11px;
+                    color: root.setup-error ? root.error-color : root.success-color;
                     wrap: word-wrap;
                 }
 
                 HorizontalBox {
-                    spacing: 10px;
+                    spacing: 8px;
                     alignment: end;
                     Button {
                         text: "Назад";
-                        width: 130px;
-                        height: 46px;
+                        width: 90px;
+                        height: 38px;
                         enabled: !root.busy;
                         clicked => { root.go-back(); }
                     }
                     Button {
                         text: "Войти и создать accounts.db";
-                        width: 290px;
-                        height: 46px;
+                        width: 230px;
+                        height: 38px;
                         enabled: !root.busy;
                         clicked => { root.start-build(); }
                     }
@@ -327,32 +363,32 @@ export component AppWindow inherits Window {
 
         // ------------------------------------------------------------- Progress
         if root.screen == 2 : VerticalBox {
-            padding: 60px;
-            spacing: 22px;
+            padding: 40px;
+            spacing: 16px;
             alignment: center;
 
             Text {
                 text: "Подготовка accounts.db";
-                font-size: 28px;
+                font-size: 22px;
                 font-weight: 800;
-                color: #0f172a;
+                color: root.text-primary;
                 horizontal-alignment: center;
             }
             Spinner {
-                width: 46px;
-                height: 46px;
+                width: 36px;
+                height: 36px;
             }
             Text {
                 text: root.progress-text;
-                font-size: 14px;
-                color: #475569;
+                font-size: 13px;
+                color: root.text-secondary;
                 horizontal-alignment: center;
                 wrap: word-wrap;
             }
             Text {
                 text: "Это может занять несколько секунд.";
-                font-size: 12px;
-                color: #94a3b8;
+                font-size: 11px;
+                color: root.text-muted;
                 horizontal-alignment: center;
             }
         }
@@ -363,57 +399,57 @@ export component AppWindow inherits Window {
             height: 100%;
 
             VerticalBox {
-                padding: 28px;
-                spacing: 14px;
+                padding: 16px;
+                spacing: 10px;
 
                 Text {
                     text: "Готово";
-                    font-size: 28px;
+                    font-size: 22px;
                     font-weight: 800;
-                    color: #0f172a;
+                    color: root.text-primary;
                 }
                 Text {
                     text: "accounts.db успешно сформирован. Теперь его можно сохранить на компьютер или сразу заменить файл на телефоне.";
-                    font-size: 14px;
-                    color: #475569;
+                    font-size: 12px;
+                    color: root.text-secondary;
                     wrap: word-wrap;
                 }
 
                 Rectangle {
-                    background: white;
-                    border-radius: 16px;
+                    background: root.card-bg;
+                    border-radius: 12px;
                     border-width: 1px;
-                    border-color: #dbe2ec;
+                    border-color: root.card-border;
                     VerticalBox {
-                        padding: 20px;
-                        spacing: 8px;
+                        padding: 14px;
+                        spacing: 6px;
                         Text {
                             text: root.summary;
-                            font-size: 13px;
-                            color: #1e293b;
+                            font-size: 12px;
+                            color: root.text-primary;
                             wrap: word-wrap;
                         }
                     }
                 }
 
                 Rectangle {
-                    background: white;
-                    border-radius: 16px;
+                    background: root.card-bg;
+                    border-radius: 12px;
                     border-width: 1px;
-                    border-color: #dbe2ec;
+                    border-color: root.card-border;
                     VerticalBox {
-                        padding: 20px;
-                        spacing: 10px;
+                        padding: 14px;
+                        spacing: 8px;
                         Text {
                             text: "Сохранить локально";
-                            font-size: 16px;
+                            font-size: 14px;
                             font-weight: 700;
-                            color: #0f172a;
+                            color: root.text-primary;
                         }
                         Text {
                             text: "Путь, по которому будет сохранён файл:";
-                            font-size: 12px;
-                            color: #64748b;
+                            font-size: 11px;
+                            color: root.text-secondary;
                         }
                         LineEdit {
                             text: root.save-path;
@@ -422,7 +458,7 @@ export component AppWindow inherits Window {
                         }
                         Button {
                             text: "Сохранить локально";
-                            height: 46px;
+                            height: 36px;
                             enabled: !root.busy;
                             clicked => { root.save-local(); }
                         }
@@ -430,28 +466,28 @@ export component AppWindow inherits Window {
                 }
 
                 Rectangle {
-                    background: white;
-                    border-radius: 16px;
+                    background: root.card-bg;
+                    border-radius: 12px;
                     border-width: 1px;
-                    border-color: #dbe2ec;
+                    border-color: root.card-border;
                     VerticalBox {
-                        padding: 20px;
-                        spacing: 10px;
+                        padding: 14px;
+                        spacing: 8px;
                         Text {
                             text: "Заменить accounts.db в телефоне";
-                            font-size: 16px;
+                            font-size: 14px;
                             font-weight: 700;
-                            color: #0f172a;
+                            color: root.text-primary;
                         }
                         Text {
                             text: "Файл будет записан в системный раздел через root, после чего телефон автоматически перезагрузится, чтобы Android загрузил новую базу. Старый файл сохранится в /data/local/tmp.";
-                            font-size: 12px;
-                            color: #64748b;
+                            font-size: 11px;
+                            color: root.text-secondary;
                             wrap: word-wrap;
                         }
                         Button {
                             text: "Заменить accounts.db в телефоне";
-                            height: 46px;
+                            height: 36px;
                             enabled: !root.busy;
                             clicked => { root.push-phone(); }
                         }
@@ -460,19 +496,19 @@ export component AppWindow inherits Window {
 
                 if root.busy : HorizontalBox {
                     alignment: center;
-                    spacing: 10px;
-                    Spinner { width: 22px; height: 22px; }
+                    spacing: 8px;
+                    Spinner { width: 18px; height: 18px; }
                     Text {
                         text: "Выполнение операции...";
-                        font-size: 13px;
-                        color: #475569;
+                        font-size: 11px;
+                        color: root.text-secondary;
                     }
                 }
 
                 if root.action-message != "" : Text {
                     text: root.action-message;
-                    font-size: 13px;
-                    color: root.action-error ? #b91c1c : #166534;
+                    font-size: 11px;
+                    color: root.action-error ? root.error-color : root.success-color;
                     wrap: word-wrap;
                 }
 
@@ -480,8 +516,8 @@ export component AppWindow inherits Window {
                     alignment: end;
                     Button {
                         text: "Начать заново";
-                        width: 180px;
-                        height: 44px;
+                        width: 140px;
+                        height: 36px;
                         enabled: !root.busy;
                         clicked => { root.restart(); }
                     }
