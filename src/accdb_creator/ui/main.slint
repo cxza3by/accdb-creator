@@ -1,8 +1,32 @@
 import { Button, HorizontalBox, LineEdit, Palette, ScrollView, Spinner, VerticalBox } from "std-widgets.slint";
 
-struct VersionItem {
-    idx: int,
-    label: string,
+component VersionChip inherits Rectangle {
+    in property <int> idx;
+    in property <string> label;
+    in property <bool> selected;
+    callback pick(int);
+
+    property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+
+    width: 132px;
+    height: 36px;
+    border-radius: 8px;
+    background: selected ? (is-dark ? #60a5fa : #2563eb) : (is-dark ? #333333 : #f1f5f9);
+    border-width: 1px;
+    border-color: selected ? (is-dark ? #60a5fa : #2563eb) : (is-dark ? #4d4d4d : #d5dde8);
+
+    Text {
+        text: root.label;
+        font-size: 11px;
+        font-weight: root.selected ? 700 : 400;
+        color: root.selected ? (root.is-dark ? #0b1220 : #ffffff) : Palette.foreground.transparentize(0.34);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    TouchArea {
+        clicked => { root.pick(root.idx); }
+    }
 }
 
 export component AppWindow inherits Window {
@@ -37,16 +61,6 @@ export component AppWindow inherits Window {
     in-out property <string> password: "";
     in-out property <string> android-id: "";
     in-out property <int> version-index: 3;
-    in property <[VersionItem]> version-row1: [
-        { idx: 0, label: "Android 2.x" },
-        { idx: 1, label: "Android 3.x" },
-        { idx: 2, label: "Android 4.0–4.2" },
-    ];
-    in property <[VersionItem]> version-row2: [
-        { idx: 3, label: "Android 4.3–4.4" },
-        { idx: 4, label: "Android 5.x" },
-        { idx: 5, label: "Android 6.x" },
-    ];
 
     in-out property <string> start-message: "";
     in property <bool> start-error: false;
@@ -201,57 +215,45 @@ export component AppWindow inherits Window {
                             HorizontalBox {
                                 spacing: 6px;
                                 alignment: center;
-                                for item in root.version-row1 : Rectangle {
-                                    width: 132px;
-                                    height: 36px;
-                                    border-radius: 8px;
-                                    background: root.version-index == item.idx ? root.selected-bg : root.chip-bg;
-                                    border-width: 1px;
-                                    border-color: root.version-index == item.idx ? root.selected-bg : root.chip-border;
-                                    Text {
-                                        text: item.label;
-                                        font-size: 11px;
-                                        font-weight: root.version-index == item.idx ? 700 : 400;
-                                        color: root.version-index == item.idx ? root.selected-fg : root.text-secondary;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                        wrap: word-wrap;
-                                    }
-                                    TouchArea {
-                                        clicked => {
-                                            if (!root.busy) {
-                                                root.version-index = item.idx;
-                                            }
-                                        }
-                                    }
+                                VersionChip {
+                                    idx: 0;
+                                    label: "Android 2.x";
+                                    selected: root.version-index == 0;
+                                    pick(i) => { if (!root.busy) { root.version-index = i; } }
+                                }
+                                VersionChip {
+                                    idx: 1;
+                                    label: "Android 3.x";
+                                    selected: root.version-index == 1;
+                                    pick(i) => { if (!root.busy) { root.version-index = i; } }
+                                }
+                                VersionChip {
+                                    idx: 2;
+                                    label: "Android 4.0–4.2";
+                                    selected: root.version-index == 2;
+                                    pick(i) => { if (!root.busy) { root.version-index = i; } }
                                 }
                             }
                             HorizontalBox {
                                 spacing: 6px;
                                 alignment: center;
-                                for item in root.version-row2 : Rectangle {
-                                    width: 132px;
-                                    height: 36px;
-                                    border-radius: 8px;
-                                    background: root.version-index == item.idx ? root.selected-bg : root.chip-bg;
-                                    border-width: 1px;
-                                    border-color: root.version-index == item.idx ? root.selected-bg : root.chip-border;
-                                    Text {
-                                        text: item.label;
-                                        font-size: 11px;
-                                        font-weight: root.version-index == item.idx ? 700 : 400;
-                                        color: root.version-index == item.idx ? root.selected-fg : root.text-secondary;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                        wrap: word-wrap;
-                                    }
-                                    TouchArea {
-                                        clicked => {
-                                            if (!root.busy) {
-                                                root.version-index = item.idx;
-                                            }
-                                        }
-                                    }
+                                VersionChip {
+                                    idx: 3;
+                                    label: "Android 4.3–4.4";
+                                    selected: root.version-index == 3;
+                                    pick(i) => { if (!root.busy) { root.version-index = i; } }
+                                }
+                                VersionChip {
+                                    idx: 4;
+                                    label: "Android 5.x";
+                                    selected: root.version-index == 4;
+                                    pick(i) => { if (!root.busy) { root.version-index = i; } }
+                                }
+                                VersionChip {
+                                    idx: 5;
+                                    label: "Android 6.x";
+                                    selected: root.version-index == 5;
+                                    pick(i) => { if (!root.busy) { root.version-index = i; } }
                                 }
                             }
                         }
