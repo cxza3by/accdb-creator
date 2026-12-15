@@ -29,6 +29,33 @@ component VersionChip inherits Rectangle {
     }
 }
 
+component AuthTab inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback pick();
+
+    property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+
+    width: 132px;
+    height: 30px;
+    border-radius: 8px;
+    background: selected ? (is-dark ? #60a5fa : #2563eb) : (is-dark ? #333333 : #f1f5f9);
+    border-width: 1px;
+    border-color: selected ? (is-dark ? #60a5fa : #2563eb) : (is-dark ? #4d4d4d : #d5dde8);
+
+    Text {
+        text: root.label;
+        font-size: 11px;
+        font-weight: root.selected ? 700 : 400;
+        color: root.selected ? (root.is-dark ? #0b1220 : #ffffff) : Palette.foreground.transparentize(0.34);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        clicked => { root.pick(); }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "accdbCreator";
     width: 500px;
@@ -46,10 +73,6 @@ export component AppWindow inherits Window {
     property <color> divider-color: root.is-dark ? #363636 : #edf1f6;
     property <color> error-color: root.is-dark ? #f87171 : #b91c1c;
     property <color> success-color: root.is-dark ? #4ade80 : #166534;
-    property <color> chip-bg: root.is-dark ? #333333 : #f1f5f9;
-    property <color> chip-border: root.is-dark ? #4d4d4d : #d5dde8;
-    property <color> selected-bg: root.is-dark ? #60a5fa : #2563eb;
-    property <color> selected-fg: root.is-dark ? #0b1220 : #ffffff;
     property <color> mode-bg: root.is-dark ? #24344d : #dbeafe;
     property <color> mode-fg: root.is-dark ? #93c5fd : #1d4ed8;
 
@@ -59,6 +82,8 @@ export component AppWindow inherits Window {
     in-out property <string> mode-label: "";
     in-out property <string> email: "";
     in-out property <string> password: "";
+    in-out property <string> oauth-token: "";
+    in-out property <int> auth-mode: 0;
     in-out property <string> android-id: "";
     in-out property <int> version-index: 3;
 
@@ -302,21 +327,47 @@ export component AppWindow inherits Window {
                             font-weight: 700;
                             color: root.text-primary;
                         }
+                        HorizontalBox {
+                            spacing: 6px;
+                            alignment: center;
+                            AuthTab {
+                                label: "Пароль";
+                                selected: root.auth-mode == 0;
+                                pick() => { if (!root.busy) { root.auth-mode = 0; } }
+                            }
+                            AuthTab {
+                                label: "OAuth-токен";
+                                selected: root.auth-mode == 1;
+                                pick() => { if (!root.busy) { root.auth-mode = 1; } }
+                            }
+                        }
                         LineEdit {
                             text: root.email;
                             placeholder-text: "Email (you@gmail.com)";
                             enabled: !root.busy;
                             edited(text) => { root.email = text; }
                         }
-                        LineEdit {
+                        if root.auth-mode == 0 : LineEdit {
                             text: root.password;
                             placeholder-text: "Пароль Google или пароль приложения";
                             enabled: !root.busy;
                             input-type: InputType.password;
                             edited(text) => { root.password = text; }
                         }
-                        Text {
+                        if root.auth-mode != 0 : LineEdit {
+                            text: root.oauth-token;
+                            placeholder-text: "Значение cookie oauth_token";
+                            enabled: !root.busy;
+                            edited(text) => { root.oauth-token = text; }
+                        }
+                        if root.auth-mode == 0 : Text {
                             text: "Пароль используется только для получения токена на этом компьютере и не сохраняется в accounts.db.";
+                            font-size: 10px;
+                            color: root.text-muted;
+                            wrap: word-wrap;
+                        }
+                        if root.auth-mode != 0 : Text {
+                            text: "Войдите в аккаунт Google на accounts.google.com и скопируйте значение cookie oauth_token (например, через EditThisCookie). Пароль не требуется.";
                             font-size: 10px;
                             color: root.text-muted;
                             wrap: word-wrap;

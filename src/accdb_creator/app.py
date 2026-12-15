@@ -33,7 +33,9 @@ class App(
         self._work_dir = Path(tempfile.mkdtemp(prefix="accdb-creator-"))
         self._work_db = self._work_dir / "accounts.db"
         self._result_path: Path | None = None
-        self._build_inputs: tuple[str, str, str, int, str, str | None] | None = None
+        self._build_inputs: (
+            tuple[str, str, str, int, str, str | None, int, str] | None
+        ) = None
         self._save_input: str = ""
         atexit.register(shutil.rmtree, self._work_dir, ignore_errors=True)
 
@@ -43,6 +45,8 @@ class App(
         self.android_id = ""
         self.email = ""
         self.password = ""
+        self.oauth_token = ""
+        self.auth_mode = 0
         self.mode_label = ""
         self.start_message = ""
         self.start_error = False
@@ -92,6 +96,8 @@ class App(
         self.mode_label = "Новый accounts.db"
         self.email = ""
         self.password = ""
+        self.oauth_token = ""
+        self.auth_mode = 0
         self.android_id = self._random_android_id()
         self.setup_message = ""
         self.setup_error = False
@@ -149,6 +155,8 @@ class App(
             int(self.version_index),
             self._mode,
             self._pulled_path,
+            int(self.auth_mode),
+            self.oauth_token,
         )
         self.screen = 2
         self.busy = True
@@ -184,6 +192,8 @@ class App(
         self.busy = False
         self.email = ""
         self.password = ""
+        self.oauth_token = ""
+        self.auth_mode = 0
         self.android_id = ""
         self.version_index = 3
         self.mode_label = ""
@@ -327,6 +337,8 @@ class App(
                 android_id=info.android_id or self._random_android_id(),
                 email="",
                 password="",
+                oauth_token="",
+                auth_mode=0,
                 mode_label="accounts.db с телефона",
                 setup_message=(
                     f"Файл получен с телефона: Android {info.release} "
@@ -347,13 +359,28 @@ class App(
         try:
             if self._build_inputs is None:
                 raise RuntimeError("Внутренняя ошибка: данные формы не сохранены.")
-            email, password, android_id, option_index, mode, pulled_path = self._build_inputs
+            (
+                email,
+                password,
+                android_id,
+                option_index,
+                mode,
+                pulled_path,
+                auth_mode,
+                oauth_token,
+            ) = self._build_inputs
             email = email.strip()
             android_id = android_id.strip().lower()
             if not email or "@" not in email:
                 raise ValueError("Введите корректный email Google.")
-            if not password:
-                raise ValueError("Введите пароль Google или пароль приложения.")
+            if auth_mode == 0:
+                if not password:
+                    raise ValueError("Введите пароль Google или пароль приложения.")
+            else:
+                if not auth.normalize_oauth_token(oauth_token):
+                    raise ValueError(
+                        "Введите значение cookie oauth_token для accounts.google.com."
+                    )
             if not _ANDROID_ID_RE.match(android_id):
                 raise ValueError(
                     "Android ID должен состоять из 16 шестнадцатеричных символов "
@@ -364,10 +391,16 @@ class App(
             except IndexError as exc:
                 raise ValueError("Выберите версию Android.") from exc
 
-            self._ui_update(
-                progress_text="Вход в аккаунт Google и получение master token..."
-            )
-            login = auth.login_with_password(email, password, android_id)
+            if auth_mode == 0:
+                self._ui_update(
+                    progress_text="Вход в аккаунт Google и получение master token..."
+                )
+                login = auth.login_with_password(email, password, android_id)
+            else:
+                self._ui_update(
+                    progress_text="Обмен oauth_token на master token..."
+                )
+                login = auth.exchange_oauth_token(email, oauth_token, android_id)
 
             self._ui_update(progress_text="Формирование базы accounts.db...")
             if mode == "phone" and pulled_path:
@@ -407,6 +440,10 @@ class App(
                 summary_lines.append("Режим: обновлён accounts.db, полученный с телефона")
             else:
                 summary_lines.append("Режим: создан новый accounts.db")
+            if auth_mode == 0:
+                summary_lines.append("Вход: email + пароль")
+            else:
+                summary_lines.append("Вход: OAuth-токен (oauth_token)")
             summary = "\n".join(summary_lines)
             save_path = str(Path.cwd() / "accounts.db")
 
