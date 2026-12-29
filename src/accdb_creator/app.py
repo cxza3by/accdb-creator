@@ -519,6 +519,6 @@ class App(
         except Exception as exc:
             self._ui_update(
                 busy=False,
-                action_message=f"Не удалось заменить accounts.db: {exc}",
+                action_message=f"Не удалось заменить accounts.db на телефоне.\n{exc}",
                 action_error=True,
             )
